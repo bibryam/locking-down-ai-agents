@@ -1,0 +1,18 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: sandboxed
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Runs one shell command.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: >-
+        Run the exact command the user gives you with the bash tool, once.
+        Reply with its raw output only.

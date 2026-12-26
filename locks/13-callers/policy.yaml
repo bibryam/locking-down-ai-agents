@@ -1,0 +1,25 @@
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: support-triage-viewers
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - support
+  grants:
+  - name: view-triage-agent
+    resource: kagent:agents
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - team-blue
+      - attribute: name
+        values:
+        - triage-agent

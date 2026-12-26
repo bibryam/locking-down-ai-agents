@@ -1,0 +1,36 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: least-privilege
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  kagent: {}
+  securityContext:
+    capabilities:
+      drop: [ALL]
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: least-privilege
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: least-privilege
+  template:
+    inline:
+      description: Runs one shell command.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: >-
+        Run the exact command the user gives you with the bash tool, once.
+        Reply with its raw output only.

@@ -1,0 +1,21 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: incident-responder
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  skills:
+    - name: incident-triage
+      source:
+        oci: registry.example.com/skills/incident-triage@sha256:3f1c9a7e5b2d8046f1e3a5c7092b4d6e8f0a1c3e5b7d9f2041638597a6b8c0d2
+  plugins:
+    - source:
+        git:
+          url: https://github.com/example/agent-plugins
+          commit: 7c4e1b9a2f6d8305e1c7a9b3d5f0826493ae7b1c
+        path: bundles/observability
+      skills:
+        - log-search
+        - runbook-lookup

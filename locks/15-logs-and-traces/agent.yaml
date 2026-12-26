@@ -1,0 +1,16 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: traced-agent
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Runs the shell commands it is given.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: Run the exact command you are given with the bash tool, once, and reply with its raw output only.

@@ -1,0 +1,6 @@
+.bin/
+.state/
+*.kubeconfig
+.env
+.DS_Store
+.idea/

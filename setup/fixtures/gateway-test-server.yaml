@@ -1,0 +1,117 @@
+# A stand-in for the two things behind the gateway in locks 7 and 8, in one small Python script:
+#   POST /mcp                  an MCP server with the tools add_issue_comment, delete_issue and echo
+#   POST /v1/chat/completions  a "model" that answers with the last message exactly as it received it
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: test-server
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+data:
+  server.py: |
+    import json
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    def tool(name, description, argument):
+        return {"name": name, "description": description, "inputSchema": {
+            "type": "object", "properties": {argument: {"type": "string"}}, "required": [argument]}}
+
+    TOOLS = [
+        tool("add_issue_comment", "Add a comment to an issue", "body"),
+        tool("delete_issue", "Delete an issue", "issue"),
+        tool("echo", "Return the message", "message"),
+    ]
+
+    def mcp(method, params):
+        if method == "initialize":
+            return {"protocolVersion": params["protocolVersion"], "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "test-server", "version": "1"}}
+        if method == "tools/list":
+            return {"tools": TOOLS}
+        if method == "tools/call":
+            received = " ".join(str(v) for v in params.get("arguments", {}).values())
+            return {"content": [{"type": "text", "text": params["name"] + " received: " + received}]}
+        return {}
+
+    def chat(request):
+        return {"id": "test", "object": "chat.completion", "created": 0, "model": request["model"],
+                "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                    "role": "assistant", "content": request["messages"][-1]["content"]}}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path != "/mcp":
+                self.reply(200, chat(request))
+            elif "id" not in request:      # an MCP notification
+                self.reply(202, None)
+            else:
+                result = mcp(request["method"], request.get("params", {}))
+                self.reply(200, {"jsonrpc": "2.0", "id": request["id"], "result": result})
+
+        def do_GET(self):                  # no server-sent stream
+            self.reply(405, None)
+
+        def reply(self, status, body):
+            data = b"" if body is None else json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    ThreadingHTTPServer(("", 8080), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-server
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  selector:
+    matchLabels:
+      app: test-server
+  template:
+    metadata:
+      labels:
+        app: test-server
+        app.kubernetes.io/part-of: locking-down-ai-agents
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+      - name: test-server
+        image: python:3.13-alpine
+        command: ["python", "-u", "/app/server.py"]
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          tcpSocket:
+            port: 8080
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+        volumeMounts:
+        - name: app
+          mountPath: /app
+      volumes:
+      - name: app
+        configMap:
+          name: test-server
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-server
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  selector:
+    app: test-server
+  ports:
+  - port: 8080

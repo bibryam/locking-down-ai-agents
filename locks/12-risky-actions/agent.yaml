@@ -1,0 +1,28 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: cluster-janitor
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Tidies up Kubernetes resources.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: |
+        You tidy up a Kubernetes cluster. When you are asked to delete or patch a
+        resource, call the matching tool right away. Do not ask for confirmation first.
+      # The approval gate.
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: kagent-tool-server
+            tools:
+              - k8s_delete_resource
+              - k8s_patch_resource
+            requireApproval: true

@@ -1,0 +1,32 @@
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: mask-tool-calls
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  targetRefs:
+  - group: enterpriseagentgateway.solo.io
+    kind: EnterpriseAgentgatewayBackend
+    name: echo-tools
+  backend:
+    mcp:
+      guardrails:
+        processors:
+        - methods:
+            tools/call: Request
+          expression:
+            condition: >-
+              mcp.params.name == 'echo' &&
+              has(mcp.params.arguments) &&
+              has(mcp.params.arguments.message)
+            transform: >-
+              mcp.params.with(p, p.merge({
+                'arguments': p.arguments.merge({
+                  'message': p.arguments.message.regexReplaceAll(
+                    '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}',
+                    '[EMAIL]'
+                  )
+                })
+              }))

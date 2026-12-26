@@ -1,0 +1,54 @@
+# The agent the policy names, in its own namespace. The check never lets a turn start,
+# so its model is a placeholder that needs no key.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-blue
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: placeholder
+  namespace: team-blue
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  provider: Ollama
+  model: placeholder
+  ollama:
+    host: http://ollama.team-blue.svc.cluster.local:11434
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: triage
+  namespace: team-blue
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  kagent: {}
+  substrate:
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+    workerPoolRef:
+      name: kagent-default
+      namespace: kagent
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: triage-agent
+  namespace: team-blue
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: triage
+  template:
+    inline:
+      description: Triages support tickets.
+      modelConfig:
+        name: placeholder
+      systemPrompt: Triage the ticket.

@@ -1,0 +1,25 @@
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayModel
+metadata:
+  name: advanced
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  provider: OpenAI
+  policies:
+    auth:
+      secretRef:
+        name: openai-key
+    authorization:
+      action: Allow
+      roles:
+        anyOf:
+        - data-science
+    transformations:
+    - field: model
+      expression: '"gpt-5.5"'

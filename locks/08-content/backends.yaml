@@ -1,0 +1,75 @@
+# Two backends, both served by the test server in setup/fixtures: a "model" that answers with the
+# prompt it received, and an MCP server with an echo tool. Neither changes the text, so any mask
+# in the answer was put there by the gateway.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata:
+  name: echo-model
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  ai:
+    provider:
+      openai:
+        model: echo-model
+      host: test-server.agentgateway-system.svc.cluster.local
+      port: 8080
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBackend
+metadata:
+  name: echo-tools
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  mcp:
+    sessionRouting: Stateless      # every call stands alone, so one curl is enough
+    targets:
+    - name: test-server
+      static:
+        host: test-server.agentgateway-system.svc.cluster.local
+        port: 8080
+        path: /mcp
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo-model
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /echo/model
+    backendRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: echo-model
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo-tools
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /echo/mcp
+    backendRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayBackend
+      name: echo-tools

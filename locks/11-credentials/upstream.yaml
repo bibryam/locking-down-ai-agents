@@ -1,0 +1,38 @@
+# A stand-in for the GitHub API. It logs the headers of each request and does not return them.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-api
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  selector:
+    matchLabels:
+      app: demo-api
+  template:
+    metadata:
+      labels:
+        app: demo-api
+        app.kubernetes.io/part-of: locking-down-ai-agents
+    spec:
+      containers:
+      - name: echo
+        image: mendhak/http-https-echo:37
+        env:
+        - name: ECHO_BACK_TO_CLIENT
+          value: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-api
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  selector:
+    app: demo-api
+  ports:
+  - port: 80
+    targetPort: 8080

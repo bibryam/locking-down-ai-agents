@@ -1,0 +1,27 @@
+# A pod with curl. The checks send their HTTP calls from here, so nothing needs a port-forward.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+        app.kubernetes.io/part-of: locking-down-ai-agents
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+      - name: client
+        image: curlimages/curl:8.17.0
+        command: ["sleep", "infinity"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi

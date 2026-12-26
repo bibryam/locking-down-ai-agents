@@ -1,0 +1,53 @@
+# Who holds the role: every virtual key of the group data-science. The caller in the check, bob, is in support.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayRoleBinding
+metadata:
+  name: data-scientists
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  roles:
+  - data-science
+  subjects:
+  - dimensions:
+      group: [data-science]
+---
+# The approved models are served under /models. Each caller needs a virtual key (setup/fixtures).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: models
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  parentRefs:
+  - name: agentgateway-proxy
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /models
+    backendRefs:
+    - group: enterpriseagentgateway.solo.io
+      kind: EnterpriseAgentgatewayModel
+      name: "*"
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: models
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      configMapSelector:
+        matchLabels:
+          demo/virtual-keys: "true"

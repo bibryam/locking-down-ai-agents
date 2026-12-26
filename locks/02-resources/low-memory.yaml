@@ -1,0 +1,37 @@
+# The same setting with a limit small enough to exceed safely, and an Agent on it.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: low-memory
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  kagent: {}
+  resources:
+    cpu: "1"
+    memory: 256Mi
+  substrate:
+    workerPoolRef:
+      name: kagent-default
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: low-memory
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: low-memory
+  template:
+    inline:
+      description: Runs one shell command.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: >-
+        Run the exact command the user gives you with the bash tool, once.
+        Reply with its raw output only.

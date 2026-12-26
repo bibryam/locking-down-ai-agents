@@ -1,0 +1,22 @@
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: team-blue-trace-payloads
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - readers
+  grants:
+  - name: team-blue-trace-payloads
+    resource: kagent:traces:payloads
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - team-blue

@@ -1,0 +1,48 @@
+# The same rule as github-read.yaml, with a Kubernetes Secret as the source of the value.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: demo-api-token
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+stringData:
+  token: demo-token-not-a-secret   # a made-up value, so printing it leaks nothing
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: demo-api-read
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  destinations:
+    - origin: http://demo-api.kagent.svc.cluster.local
+      rules:
+      - header: Authorization
+        prefix: "token "
+        secretKeyRef:
+          name: demo-api-token
+          key: token
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: api-reader
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Calls one API with a credential it never sees.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: |
+        You run shell commands with your bash tool. Run each command exactly as given,
+        once, and reply with its raw output and nothing else.
+  egressPolicyRefs:
+    - name: demo-api-read

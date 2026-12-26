@@ -1,0 +1,18 @@
+# With no policy, every signed-in user may do everything. Once one policy exists, only grants count.
+# This one keeps the demo's own calls working: the group "admins" may do everything.
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: demo-admins
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values: [admins]
+  grants:
+  - name: manage-everything
+    resource: kagent:*
+    accessLevel: manage

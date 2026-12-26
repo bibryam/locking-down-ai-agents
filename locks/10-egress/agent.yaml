@@ -1,0 +1,19 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: web-reader
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Runs shell commands. Has no egress policy, so only its model is reachable.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: |
+        You run shell commands with your bash tool. Run each command exactly as given,
+        once, and reply with its raw output and nothing else.
+  # No egressPolicyRefs: nothing is open beyond what the definition above needs.

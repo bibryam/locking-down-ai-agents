@@ -1,0 +1,25 @@
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: notes-agent-users
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values: [writers]
+  grants:
+  - name: chat
+    resource: kagent:sessions
+    accessLevel: manage
+  - name: view-notes-agent
+    resource: kagent:agents
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values: [kagent]
+      - attribute: name
+        values: [notes-agent]

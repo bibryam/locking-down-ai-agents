@@ -1,0 +1,22 @@
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: github-tools
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  targetRefs:
+  - group: enterpriseagentgateway.solo.io
+    kind: EnterpriseAgentgatewayBackend
+    name: github
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        roles:
+          anyOf:
+          - developer
+        policy:
+          matchExpressions:
+          - 'mcp.tool.name == "add_issue_comment"'

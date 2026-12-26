@@ -1,0 +1,37 @@
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata:
+  name: team-budgets
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  budgets:
+  - name: eng-monthly-usd
+    subject:
+      group: eng
+    limit:
+      unit: USD
+      amount: 500
+    window:
+      unit: Month
+    onBudgetExceeded: Block
+  - name: alice-daily-tokens
+    subject:
+      virtualKey: alice
+    limit:
+      unit: Tokens
+      amount: 100000
+    window:
+      unit: Day
+    onBudgetExceeded: Block
+  # A budget so small that the first call spends it, so the check trips quickly.
+  - name: carol-daily-tokens
+    subject:
+      virtualKey: carol
+    limit:
+      unit: Tokens
+      amount: 5
+    window:
+      unit: Day
+    onBudgetExceeded: Block

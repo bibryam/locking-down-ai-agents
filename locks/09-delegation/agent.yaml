@@ -1,0 +1,54 @@
+# The helper. It has no tools and sees only the request it is given.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: review-context
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  description: Reviews a proposed change.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: |
+    You review proposed changes in one or two sentences.
+    When you are asked for a fact, answer only from what you were told in this
+    conversation. If you were not told, answer exactly: NOT IN MY CONTEXT
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: change-author
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  description: Proposes changes and has them reviewed.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: |
+    You propose changes. When you are asked to consult the reviewer, call the reviewer
+    tool with exactly the request you were given, add nothing to it, and reply with the
+    reviewer's raw answer and nothing else.
+  # The subagent binding.
+  tools:
+    - subAgent:
+        name: reviewer
+        description: Review proposed changes before applying them.
+        mode: AsTool
+        templateRef:
+          name: review-context
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: change-author
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: change-author

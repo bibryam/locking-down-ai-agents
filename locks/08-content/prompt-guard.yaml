@@ -1,0 +1,22 @@
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: mask-prompts
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/part-of: locking-down-ai-agents
+spec:
+  targetRefs:
+  - group: enterpriseagentgateway.solo.io
+    kind: EnterpriseAgentgatewayBackend
+    name: echo-model
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - regex:
+            builtins:
+            - Email
+            - Ssn
+            - CreditCard
+            action: Mask
